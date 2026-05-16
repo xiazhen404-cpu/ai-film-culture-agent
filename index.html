@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI+暴力电影文化分析智能体</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;background:#0d0d1a;color:#e0d6cc;line-height:1.7;min-height:100vh;-webkit-font-smoothing:antialiased}
+.container{max-width:720px;margin:0 auto;padding:0 20px 60px}
+.screen{display:none;animation:fadeIn .4s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.app-header{text-align:center;padding:36px 0 24px;border-bottom:1px solid rgba(192,57,43,.25);margin-bottom:32px}
+.app-header h1{font-size:1.35rem;font-weight:700;color:#e74c3c;letter-spacing:2px;margin-bottom:6px}
+.app-header .subtitle{font-size:.75rem;color:#8a7f75;letter-spacing:4px}
+.app-header .chapter-badge{display:inline-block;margin-top:8px;padding:2px 14px;border:1px solid rgba(192,57,43,.4);border-radius:20px;font-size:.65rem;color:#c0392b;letter-spacing:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 32px;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .25s;text-decoration:none;gap:8px;letter-spacing:1px}
+.btn-primary{background:linear-gradient(135deg,#c0392b,#e74c3c);color:#fff;box-shadow:0 4px 20px rgba(192,57,43,.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(192,57,43,.45)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{background:rgba(255,255,255,.06);color:#e0d6cc;border:1px solid rgba(255,255,255,.12)}
+.btn-secondary:hover{background:rgba(255,255,255,.12)}
+.btn-sm{padding:8px 18px;font-size:.8rem}
+.btn-success{background:linear-gradient(135deg,#27ae60,#2ecc71);color:#fff;box-shadow:0 4px 20px rgba(39,174,96,.3)}
+.btn-success:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(39,174,96,.45)}
+.btn-outline{background:transparent;border:1px solid #c0392b;color:#c0392b}
+.btn-outline:hover{background:rgba(192,57,43,.1)}
+.welcome-hero{text-align:center;padding:20px 0 10px}
+.welcome-icon{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,rgba(192,57,43,.2),rgba(231,76,60,.1));border:1px solid rgba(192,57,43,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:2rem}
+.welcome-hero h2{font-size:1.5rem;font-weight:700;margin-bottom:8px;color:#f0e6dc}
+.welcome-hero p{font-size:.88rem;color:#8a7f75;max-width:480px;margin:0 auto 8px}
+.welcome-features{display:flex;flex-direction:column;gap:10px;margin:28px 0}
+.feature-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:14px;transition:border-color .3s}
+.feature-card:hover{border-color:rgba(192,57,43,.25)}
+.feature-card .num{width:28px;height:28px;border-radius:50%;background:rgba(192,57,43,.15);color:#e74c3c;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0}
+.feature-card .text{flex:1}
+.feature-card .text h4{font-size:.85rem;font-weight:600;color:#e0d6cc;margin-bottom:2px}
+.feature-card .text p{font-size:.75rem;color:#6b6258;margin:0}
+.welcome-actions{margin:32px 0;text-align:center}
+.welcome-actions .hint{font-size:.7rem;color:#6b6258;margin-top:10px}
+.progress-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding:0 4px;position:relative}
+.progress-bar::before{content:'';position:absolute;top:14px;left:24px;right:24px;height:2px;background:rgba(255,255,255,.08);z-index:0}
+.progress-bar .step{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:1;cursor:pointer}
+.progress-bar .step .dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.12);background:#0d0d1a;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:#6b6258;transition:all .35s}
+.progress-bar .step.active .dot{background:#c0392b;border-color:#c0392b;color:#fff;box-shadow:0 0 16px rgba(192,57,43,.3)}
+.progress-bar .step.done .dot{background:#27ae60;border-color:#27ae60;color:#fff;font-size:.55rem}
+.progress-bar .step .label{font-size:.6rem;color:#6b6258;white-space:nowrap;transition:color .3s}
+.progress-bar .step.active .label{color:#e0d6cc;font-weight:600}
+.quiz-intro{text-align:center;margin-bottom:24px}
+.quiz-intro h3{font-size:1.2rem;font-weight:700;margin-bottom:6px}
+.quiz-intro p{font-size:.8rem;color:#8a7f75}
+.quiz-progress{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.quiz-progress .bar{flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.quiz-progress .bar .fill{height:100%;background:linear-gradient(90deg,#c0392b,#e74c3c);border-radius:4px;transition:width .5s ease}
+.quiz-progress .count{font-size:.75rem;color:#8a7f75;white-space:nowrap}
+.question-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:24px;margin-bottom:20px}
+.question-card .q-text{font-size:.95rem;font-weight:600;margin-bottom:16px;line-height:1.6}
+.question-card .options{display:flex;flex-direction:column;gap:8px}
+.question-card .option{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 16px;cursor:pointer;transition:all .25s;font-size:.85rem;display:flex;align-items:center;gap:10px}
+.question-card .option:hover{border-color:rgba(192,57,43,.3);background:rgba(192,57,43,.05)}
+.question-card .option .radio{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .3s}
+.question-card .option .radio .inner{width:8px;height:8px;border-radius:50%;transition:all .3s}
+.question-card .option.selected{border-color:#c0392b;background:rgba(192,57,43,.08)}
+.question-card .option.selected .radio{border-color:#c0392b}
+.question-card .option.selected .radio .inner{background:#c0392b;box-shadow:0 0 8px rgba(192,57,43,.4)}
+.question-card .option.correct{border-color:#27ae60;background:rgba(39,174,96,.08)}
+.question-card .option.correct .radio{border-color:#27ae60}
+.question-card .option.correct .radio .inner{background:#27ae60}
+.question-card .option.wrong{border-color:#c0392b;background:rgba(192,57,43,.12)}
+.question-card .option.wrong .radio{border-color:#c0392b}
+.question-card .option.wrong .radio .inner{background:#c0392b}
+.question-card .option.disabled{cursor:default;opacity:.7}
+.question-card .feedback{margin-top:14px;padding:12px 16px;border-radius:8px;font-size:.8rem;display:none;line-height:1.5}
+.question-card .feedback.show{display:block}
+.question-card .feedback.correct{background:rgba(39,174,96,.1);border:1px solid rgba(39,174,96,.2);color:#7dcea0}
+.question-card .feedback.wrong{background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.2);color:#e6a09c}
+.quiz-result{text-align:center;padding:20px 0}
+.quiz-result .score-circle{width:120px;height:120px;border-radius:50%;margin:0 auto 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid;font-size:2rem;font-weight:700}
+.quiz-result .score-circle .max{font-size:.7rem;font-weight:400;opacity:.6}
+.quiz-result .score-circle.pass{border-color:#27ae60;color:#27ae60}
+.quiz-result .score-circle.fail{border-color:#c0392b;color:#c0392b}
+.quiz-result .result-msg{font-size:.9rem;color:#8a7f75;margin-bottom:8px}
+.quiz-result .result-msg strong{color:#e0d6cc}
+.quiz-result .review-list{text-align:left;margin-top:20px}
+.quiz-result .review-item{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.05);font-size:.8rem}
+.quiz-result .review-item:last-child{border-bottom:none}
+.quiz-result .review-item .ri-q{color:#8a7f75;margin-bottom:4px}
+.quiz-result .review-item .ri-a{color:#e0d6cc}
+.quiz-result .review-item .ri-a.wrong{color:#e74c3c}
+.quiz-result .review-item .ri-a.correct{color:#27ae60}
+.quiz-result .review-item .ri-tip{color:#8a7f75;font-size:.75rem;margin-top:4px}
+.wizard-header{margin-bottom:24px}
+.wizard-header h3{font-size:1.15rem;font-weight:700;margin-bottom:4px}
+.wizard-header .desc{font-size:.8rem;color:#8a7f75}
+.wizard-body{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:24px;margin-bottom:20px}
+.wizard-body .field{margin-bottom:20px}
+.wizard-body .field:last-child{margin-bottom:0}
+.wizard-body label{display:block;font-size:.8rem;font-weight:600;color:#e0d6cc;margin-bottom:6px}
+.wizard-body label .tag{display:inline-block;background:rgba(192,57,43,.15);color:#e74c3c;font-size:.6rem;padding:1px 8px;border-radius:4px;margin-left:6px;font-weight:400}
+.wizard-body input,.wizard-body select,.wizard-body textarea{width:100%;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#e0d6cc;font-size:.85rem;font-family:inherit;transition:border-color .3s}
+.wizard-body input:focus,.wizard-body select:focus,.wizard-body textarea:focus{outline:none;border-color:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.12)}
+.wizard-body textarea{min-height:80px;resize:vertical}
+.wizard-body select option{background:#1a1a2e;color:#e0d6cc}
+.wizard-body .hint{font-size:.72rem;color:#6b6258;margin-top:4px;line-height:1.5}
+.knowledge-tip{margin-top:12px;border:1px solid rgba(192,57,43,.15);border-radius:8px;overflow:hidden}
+.knowledge-tip .tip-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(192,57,43,.06);cursor:pointer;font-size:.78rem;color:#e74c3c;font-weight:600;transition:background .3s}
+.knowledge-tip .tip-header:hover{background:rgba(192,57,43,.1)}
+.knowledge-tip .tip-header .arrow{transition:transform .3s;font-size:.6rem}
+.knowledge-tip .tip-header.open .arrow{transform:rotate(180deg)}
+.knowledge-tip .tip-body{padding:0 14px;max-height:0;overflow:hidden;transition:all .3s ease;font-size:.78rem;color:#8a7f75;line-height:1.6}
+.knowledge-tip .tip-body.open{max-height:400px;padding:12px 14px}
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:all .3s}
+.type-card:hover{border-color:rgba(192,57,43,.3)}
+.type-card.selected{border-color:#c0392b;background:rgba(192,57,43,.08);box-shadow:0 0 20px rgba(192,57,43,.1)}
+.type-card .t-icon{font-size:1.5rem;margin-bottom:6px}
+.type-card .t-name{font-size:.85rem;font-weight:600;margin-bottom:2px}
+.type-card .t-desc{font-size:.7rem;color:#6b6258;line-height:1.4}
+.ai-checkbox-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ai-checkbox{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:8px;cursor:pointer;transition:all .25s;font-size:.78rem}
+.ai-checkbox:hover{border-color:rgba(192,57,43,.3)}
+.ai-checkbox.checked{border-color:#c0392b;background:rgba(192,57,43,.08)}
+.ai-checkbox .ck{width:18px;height:18px;border-radius:3px;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .3s;font-size:.5rem}
+.ai-checkbox.checked .ck{background:#c0392b;border-color:#c0392b}
+.ethics-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.8rem}
+.ethics-item:last-child{border-bottom:none}
+.ethics-item .toggle{width:20px;height:20px;border-radius:4px;border:2px solid rgba(255,255,255,.15);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .3s;margin-top:1px;font-size:.5rem}
+.ethics-item .toggle.checked{background:#27ae60;border-color:#27ae60}
+.ethics-item .e-text{flex:1}
+.ethics-item .e-text .e-label{color:#e0d6cc}
+.ethics-item .e-text .e-desc{font-size:.7rem;color:#6b6258;margin-top:2px}
+.wizard-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}
+.wizard-actions .btn{min-width:100px}
+.output-header{text-align:center;margin-bottom:24px}
+.output-header h3{font-size:1.2rem;font-weight:700;margin-bottom:4px;color:#27ae60}
+.output-header p{font-size:.8rem;color:#8a7f75}
+.output-content{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:24px;margin-bottom:20px;white-space:pre-wrap;font-size:.82rem;line-height:1.7;color:#c0b6ac;max-height:500px;overflow-y:auto}
+.output-content h4{color:#e74c3c;font-size:.9rem;margin-top:12px;margin-bottom:4px}
+.output-content hr{border:none;border-top:1px solid rgba(255,255,255,.06);margin:12px 0}
+.output-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.next-step-card{background:rgba(39,174,96,.06);border:1px solid rgba(39,174,96,.2);border-radius:12px;padding:16px;margin-top:20px;text-align:center}
+.next-step-card h4{color:#2ecc71;font-size:.9rem;margin-bottom:6px}
+.next-step-card p{font-size:.78rem;color:#8a7f75;line-height:1.5}
+.status-msg{padding:12px 16px;border-radius:8px;font-size:.8rem;margin-bottom:16px;display:none}
+.status-msg.show{display:block}
+.status-msg.success{background:rgba(39,174,96,.1);border:1px solid rgba(39,174,96,.2);color:#7dcea0}
+.status-msg.error{background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.2);color:#e6a09c}
+@media(max-width:480px){
+  .container{padding:0 14px 40px}
+  .app-header{padding:24px 0 16px}
+  .app-header h1{font-size:1.15rem}
+  .type-grid{grid-template-columns:1fr}
+  .ai-checkbox-grid{grid-template-columns:1fr}
+  .wizard-body{padding:16px}
+  .progress-bar .step .label{display:none}
+  .progress-bar .step.active .label,.progress-bar .step.done .label{display:block;font-size:.55rem}
+}
+@media print{body{background:#fff;color:#333}.app-header,.welcome-actions,.wizard-actions,.output-actions,.progress-bar{display:none}.screen{display:block!important}.output-content{border:1px solid #ddd;max-height:none;color:#333;background:#fff}}
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <header class="app-header">
+    <h1>🌏 AI+暴力电影文化分析</h1>
+    <div class="subtitle">智 能 体 · 教 材 配 套 工 具</div>
+    <div class="chapter-badge">第四章 · 文化属性功能论</div>
+  </header>
+
+  <!-- SCREEN: Welcome -->
+  <div class="screen active" id="screen-welcome">
+    <div class="welcome-hero">
+      <div class="welcome-icon">🌍</div>
+      <h2>欢迎进入文化分析智能体</h2>
+      <p>本章学习了暴力电影在不同文化传统中的功能定位——中国、日本、韩国、美国、欧洲的五条线索，以及效益主义、道义论、美德伦理三大分析传统。现在，用你学到的知识，从文化视角分析一部AI+暴力电影。</p>
+    </div>
+    <div class="welcome-features">
+      <div class="feature-card">
+        <div class="num">1</div>
+        <div class="text"><h4>📝 知识自测</h4><p>10道选择题，巩固暴力电影文化功能与伦理理论</p></div>
+      </div>
+      <div class="feature-card">
+        <div class="num">2</div>
+        <div class="text"><h4>🎬 文化分析</h4><p>6步递进，从文化传统选择到跨文化伦理反思完成分析</p></div>
+      </div>
+      <div class="feature-card">
+        <div class="num">3</div>
+        <div class="text"><h4>📤 成果导出</h4><p>生成结构化文化分析报告，为跨文化研究打基础</p></div>
+      </div>
+    </div>
+    <div id="resume-banner" style="display:none;margin-bottom:16px">
+      <div style="background:rgba(231,76,60,.08);border:1px solid rgba(231,76,60,.2);border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <span style="font-size:.8rem;color:#e0d6cc">📎 检测到未完成的进度</span>
+        <button class="btn btn-sm btn-outline" onclick="resumeProgress()">继续分析</button>
+        <button class="btn btn-sm btn-secondary" onclick="clearProgress()">重新开始</button>
+      </div>
+    </div>
+    <div class="welcome-actions">
+      <button class="btn btn-primary" onclick="startQuiz()">开始知识自测</button>
+      <div class="hint">通过自测（≥7/10）才能进入文化分析环节</div>
+    </div>
+  </div>
+
+  <!-- SCREEN: Quiz -->
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-intro">
+      <h3>📖 知识自测</h3>
+      <p>检验你对第四章核心知识的掌握程度</p>
+    </div>
+    <div class="quiz-progress" id="quiz-progress">
+      <div class="bar"><div class="fill" id="quiz-fill" style="width:0%"></div></div>
+      <span class="count" id="quiz-count">0 / 10</span>
+    </div>
+    <div id="quiz-container"></div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn btn-primary" id="quiz-submit" style="display:none" onclick="submitQuiz()">提交答卷</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: Quiz Result -->
+  <div class="screen" id="screen-quiz-result">
+    <div class="quiz-result" id="quiz-result-content"></div>
+    <div style="text-align:center;margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap" id="quiz-result-actions"></div>
+  </div>
+
+  <!-- SCREEN: Wizard -->
+  <div class="screen" id="screen-wizard">
+    <div class="progress-bar" id="wizard-progress">
+      <div class="step" data-step="0" onclick="goWizardStep(0)"><div class="dot">1</div><div class="label">基本设定</div></div>
+      <div class="step" data-step="1" onclick="goWizardStep(1)"><div class="dot">2</div><div class="label">文化传统</div></div>
+      <div class="step" data-step="2" onclick="goWizardStep(2)"><div class="dot">3</div><div class="label">文化功能</div></div>
+      <div class="step" data-step="3" onclick="goWizardStep(3)"><div class="dot">4</div><div class="label">伦理框架</div></div>
+      <div class="step" data-step="4" onclick="goWizardStep(4)"><div class="dot">5</div><div class="label">AI影响</div></div>
+      <div class="step" data-step="5" onclick="goWizardStep(5)"><div class="dot">6</div><div class="label">跨文化反思</div></div>
+    </div>
+    <div id="wizard-content"></div>
+    <div class="wizard-actions" id="wizard-actions">
+      <button class="btn btn-secondary btn-sm" id="wizard-prev" onclick="prevWizardStep()" style="visibility:hidden">← 上一步</button>
+      <span id="wizard-step-indicator" style="font-size:.75rem;color:#6b6258">1 / 6</span>
+      <button class="btn btn-primary btn-sm" id="wizard-next" onclick="nextWizardStep()">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: Output -->
+  <div class="screen" id="screen-output">
+    <div class="output-header">
+      <h3>✅ 文化分析完成</h3>
+      <p>以下是你的AI+暴力电影文化分析报告，可用于跨文化比较研究与后续创作</p>
+    </div>
+    <div id="status-msg" class="status-msg"></div>
+    <div class="output-content" id="output-content"></div>
+    <div class="output-actions">
+      <button class="btn btn-success btn-sm" onclick="copyOutput()">📋 复制文本</button>
+      <button class="btn btn-primary btn-sm" onclick="downloadOutput()">⬇ 下载报告</button>
+      <button class="btn btn-secondary btn-sm" onclick="resetAll()">🔄 重新分析</button>
+    </div>
+    <div class="next-step-card">
+      <h4>🚀 下一步：进入跨文化制作实践</h4>
+      <p>将这份文化分析报告带入后续章节，在AI暴力电影的创作中融入对不同文化传统和伦理框架的自觉考量。注意在制作过程中检验AI输出是否保持了预期的文化特质和伦理立场。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// DATA: Quiz Questions (10 questions based on Chapter 4)
+// ===================================================================
+const QUESTIONS = [
+  {
+    id:0, q:'教材指出暴力电影的文化功能经历了哪三个阶段的演变？',
+    opts:['A. 宗教→政治→娱乐','B. 仪式→话语→消费','C. 祭祀→教化→批判','D. 神话→历史→现实'],
+    ans:1, tip:'暴力电影的文化功能经历了从仪式整合（古代社会的集体暴力展演）、到道德话语（以"义"为框架的叙事）、再到消费商品（当代市场的暴力娱乐化）的演变。'
+  },
+  {
+    id:1, q:'中国武侠传统中暴力的核心文化特征是什么？',
+    opts:['A. 暴力作为娱乐商品','B. 暴力被赋予"义"的道德正当性','C. 暴力作为存在困境的映照','D. 暴力作为社会批判的工具'],
+    ans:1, tip:'中国暴力电影——尤其是武侠和功夫类型——有一个很深的传统：暴力永远在道德框架之内展开，侠客的暴力始终与"义"的伦理框架绑定。'
+  },
+  {
+    id:2, q:'日本暴力电影（如北野武《花火》）中的暴力通常被呈现为什么？',
+    opts:['A. 道德教化的工具','B. 娱乐消费的产品','C. 存在困境的映照','D. 历史创伤的表达'],
+    ans:2, tip:'日本暴力电影中的暴力常常不被"道德正当性"所约束，而是更直接地关联着存在主义的困境——暴力说来就来，跟道德权衡没多大关系。'
+  },
+  {
+    id:3, q:'韩国暴力电影（如朴赞郁《老男孩》）的文化核心特征是什么？',
+    opts:['A. 个人英雄主义','B. 暴力作为历史创伤的表达','C. 暴力作为社会批判','D. 暴力作为道德净化'],
+    ans:1, tip:'韩国暴力电影的核心特征：暴力是历史创伤的出口。韩国近代史中的殖民、战争与独裁记忆在电影中反复以暴力的形式浮出水面。'
+  },
+  {
+    id:4, q:'好莱坞暴力电影的文化逻辑中，暴力主要被定位为什么？',
+    opts:['A. 道德教化的手段','B. 娱乐工业的核心引擎','C. 历史创伤的出口','D. 社会批判的透镜'],
+    ans:1, tip:'好莱坞暴力电影的文化逻辑：暴力是娱乐工业的核心引擎和最畅销的产品之一，服务于全球市场的消费需求。'
+  },
+  {
+    id:5, q:'效益主义（Utilitarianism）在暴力电影伦理分析中的核心追问是什么？',
+    opts:['A. 暴力展示是否有人类不可逾越的底线','B. 暴力影像的传播总体上增加了幸福还是痛苦','C. 暴力影像塑造什么样的观众品格','D. 暴力叙事是否符合法律规定'],
+    ans:1, tip:'效益主义的逻辑：判断暴力影像的道德价值，就看它带来的总体幸福减去总体痛苦的净值。转化为：暴力电影的传播总体上增加了幸福还是增加了痛苦？'
+  },
+  {
+    id:6, q:'道义论（Deontology）在暴力影像伦理分析中的核心追问是什么？',
+    opts:['A. 暴力影像的传播效果是否有利于社会','B. 是否存在不可被任何理由正当化的暴力展示方式','C. 暴力影像如何塑造观众的品格','D. 不同文化对暴力的容忍度有何差异'],
+    ans:1, tip:'道义论追问：有没有一些类型的暴力展示，本身就是伦理上不可接受的——无论它能产生什么效果（娱乐、宣泄、教育还是艺术价值）？'
+  },
+  {
+    id:7, q:'美德伦理（Virtue Ethics）在暴力电影研究中关注的核心问题是什么？',
+    opts:['A. 暴力电影是否带来经济收益','B. 长期接触暴力影像会塑造什么样的观众品格','C. 暴力展示是否符合电影分级标准','D. AI生成暴力是否比实拍更道德'],
+    ans:1, tip:'美德伦理学追问：行为反映和塑造什么样的品格？在暴力电影研究中则转化为：长期接触暴力影像会塑造出什么样的观众？如同情心、正义感和对他人尊严的敏感度。'
+  },
+  {
+    id:8, q:'教材提出的"功能均质化"概念指的是什么？',
+    opts:['A. 各国暴力电影的产量趋于一致','B. AI推荐算法推动不同文化传统的暴力电影在文化功能上趋向一致','C. 暴力电影的制作成本趋于均等','D. 全球观众对暴力的接受度趋于统一'],
+    ans:1, tip:'AI推荐算法在全球范围内推广"高参与度"的内容标准。算法算不出暴力的文化含义，它只在乎反应强度。结果就是不同文化传统的暴力电影在算法驱动下向一种全球平均化的审美靠拢。'
+  },
+  {
+    id:9, q:'教材提出的"文化调适"策略指的是什么？',
+    opts:['A. 放弃本土文化传统适应全球化','B. 通过精细的提示工程和人工后制使AI输出更接近本土文化伦理框架','C. 完全拒绝使用AI工具','D. 创建新的全球统一文化标准'],
+    ans:1, tip:'一些亚洲电影制作人开始探索"文化调适"的方法：在使用AI辅助创作时，通过精细的提示工程和人工后制，让AI的输出更接近本土的文化伦理框架。'
+  }
+];
+
+// ===================================================================
+// DATA: Wizard Knowledge Tips
+// ===================================================================
+const KNOWLEDGE_TIPS = [
+  { title:'📚 暴力电影文本的文化源头',
+    body:'暴力电影的文化功能经历了从仪式到话语再到消费的演变。在早期人类社会中，暴力被仪式化并获得社会文化意义；在中国传统文化中，暴力叙事始终与"义"的伦理框架绑定；在当代消费社会中，暴力被从文化语境中剥离，包装成普遍吸引力的消费产品。' },
+  { title:'📚 五国暴力电影的文化传统',
+    body:'【中国】道德框架中的暴力——侠客的暴力服务于"义"的道义原则\n【日本】存在困境的映照——暴力不被正当化，呈现为存在的断裂\n【韩国】历史创伤的表达——暴力往往带着"过剩"的特质\n【美国】娱乐工业的核心引擎——个人英雄主义＋技术奇观\n【欧洲】社会批判的透镜——拒绝包装成可安全消费的娱乐产品' },
+  { title:'📚 暴力影像伦理分析的三大传统',
+    body:'【效益主义】后果导向：暴力影像总体上增加了幸福还是痛苦？\n【道义论】底线思维：是否有不可逾越的暴力展示底线？\n【美德伦理】品格塑造：长期接触暴力影像会塑造什么样的观众？\n\n综合运用三种路径比单一使用更为有效。' },
+  { title:'📚 正义伦理与关怀伦理的文化分野',
+    body:'西方伦理传统以"正义"为核心，强调普遍的道德原则和个体权利。东方文化传统中，"关怀"更居于伦理思考的核心，重视人际关系中的情感和责任。\n\nAI伦理算法的设计目前基本以西方正义伦理为默认框架，这需要被意识到并加以文化调适。' },
+  { title:'📚 AI时代暴力文化功能的三个变化',
+    body:'①功能均质化：算法推动全球暴力审美趋同\n②功能加速化：AI让暴力内容的制作、分发和消费都变快了\n③功能去语境化：暴力影像从完整的叙事语境中被拆解为纯粹的感官刺激物\n\n这三个变化背后是算法优化逻辑——参与度最大化。' },
+  { title:'📚 思政要点：文化自信与技术伦理',
+    body:'①在跨文化比较中增进对中华文化价值立场的理解与认同\n②在暴力影像的伦理分析中强化法治意识与人文关怀\n③在AI技术伦理议题中培养负责任的科技观\n④认识到AI不是文化中立者——它是文化的统计性映射\n⑤维护文化自主性，在AI+暴力电影中有意识地设计"文化保护机制"' }
+];
+
+// ===================================================================
+// STATE
+// ===================================================================
+const STORAGE_KEY = 'ai_violence_culture_agent';
+let state = {
+  quizAnswers: {},
+  quizSubmitted: false,
+  quizPassed: false,
+  wizardData: {
+    title: '', genre: '', logline: '',
+    cultureType: '',
+    violenceFunction: '',
+    ethicFramework: '',
+    aiUsage: [], aiAnalysis: '',
+    crossCultureReflection: '', ethicsChecked: [false, false, false, false, false, false]
+  },
+  wizardStep: 0,
+  wizardStarted: false
+};
+
+// ===================================================================
+// DOM & UTILITY
+// ===================================================================
+const $ = id => document.getElementById(id);
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {} }
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const loaded = JSON.parse(raw);
+      state.quizAnswers = loaded.quizAnswers || {};
+      state.quizSubmitted = loaded.quizSubmitted || false;
+      state.quizPassed = loaded.quizPassed || false;
+      if (loaded.wizardData) Object.keys(loaded.wizardData).forEach(k => { if (k in state.wizardData) state.wizardData[k] = loaded.wizardData[k]; });
+      state.wizardStep = loaded.wizardStep || 0;
+      state.wizardStarted = loaded.wizardStarted || false;
+    }
+  } catch(e) {}
+}
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); $(id).classList.add('active'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function showStatus(msg, type) { const el = $('status-msg'); el.textContent = msg; el.className = 'status-msg show ' + type; setTimeout(() => { el.className = 'status-msg'; }, 4000); }
+function escHtml(s) { if (!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ===================================================================
+// RESUME / RESET
+// ===================================================================
+function checkResume() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const st = JSON.parse(raw); if (st.wizardStarted && st.quizPassed) $('resume-banner').style.display = 'block'; }
+  } catch(e) {}
+}
+function resumeProgress() { loadState(); if (state.quizPassed) { showScreen('screen-wizard'); renderWizardStep(); updateWizardProgress(); } }
+function clearProgress() { if (confirm('确定要清除所有进度吗？')) { localStorage.removeItem(STORAGE_KEY); location.reload(); } }
+function resetAll() { if (confirm('确定要重新开始吗？')) { localStorage.removeItem(STORAGE_KEY); location.reload(); } }
+
+// ===================================================================
+// 1. QUIZ
+// ===================================================================
+function startQuiz() { showScreen('screen-quiz'); renderQuiz(); }
+
+function renderQuiz() {
+  const c = $('quiz-container');
+  c.innerHTML = QUESTIONS.map((q, i) => {
+    const selected = state.quizAnswers[i] !== undefined ? state.quizAnswers[i] : -1;
+    const sub = state.quizSubmitted;
+    let feedback = '', fc = '';
+    if (sub) { const ok = selected === q.ans; fc = ok ? 'correct' : 'wrong'; feedback = ok ? '✅ 回答正确！'+q.tip : '❌ 正确答案是 '+q.opts[q.ans].charAt(0)+'。'+q.tip; }
+    return '<div class="question-card"><div class="q-text">'+(i+1)+'. '+q.q+'</div><div class="options">'+
+      q.opts.map((opt, oi) => {
+        let cls = 'option';
+        if (selected === oi) cls += ' selected';
+        if (sub) { cls += ' disabled'; if (oi === q.ans) cls += ' correct'; if (selected === oi && oi !== q.ans) cls += ' wrong'; }
+        return '<div class="'+cls+'" onclick="selectQuizAnswer('+i+','+oi+')" data-q="'+i+'"><div class="radio"><div class="inner"></div></div><span>'+opt+'</span></div>';
+      }).join('') + '</div>' + (sub ? '<div class="feedback '+fc+' show">'+feedback+'</div>' : '') + '</div>';
+  }).join('');
+  $('quiz-submit').style.display = state.quizSubmitted ? 'none' : 'block';
+  updateQuizProgress();
+}
+
+function selectQuizAnswer(qId, optIdx) {
+  if (state.quizSubmitted) return;
+  state.quizAnswers[qId] = optIdx; saveState();
+  document.querySelectorAll('.option[data-q="'+qId+'"]').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.option[data-q="'+qId+'"]')[optIdx].classList.add('selected');
+  updateQuizProgress();
+  if (Object.keys(state.quizAnswers).length === QUESTIONS.length) $('quiz-submit').style.display = 'block';
+}
+
+function updateQuizProgress() {
+  const answered = Object.keys(state.quizAnswers).length;
+  $('quiz-fill').style.width = (answered / QUESTIONS.length * 100) + '%';
+  $('quiz-count').textContent = answered + ' / ' + QUESTIONS.length;
+}
+
+function submitQuiz() {
+  if (Object.keys(state.quizAnswers).length < QUESTIONS.length) { alert('请回答所有题目后再提交。'); return; }
+  state.quizSubmitted = true;
+  const score = QUESTIONS.filter((q,i) => state.quizAnswers[i] === q.ans).length;
+  state.quizPassed = score >= 7; saveState();
+  renderQuiz();
+  setTimeout(() => showQuizResult(score), 600);
+}
+
+function showQuizResult(score) {
+  showScreen('screen-quiz-result');
+  const total = QUESTIONS.length, passed = score >= 7;
+  const c = $('quiz-result-content');
+  c.innerHTML = '<div class="score-circle '+(passed?'pass':'fail')+'">'+score+'<span class="max"> / '+total+'</span></div>'+
+    '<div class="result-msg">'+(passed?'🎉 <strong>通过！</strong>你已掌握第四章核心知识，可以进入文化分析环节。':'📖 <strong>未通过</strong>，建议回顾本章内容后再试。得分 '+score+'/'+total+'')+'</div>';
+  let r = '<div class="review-list">';
+  QUESTIONS.forEach((q,i) => {
+    const ua = state.quizAnswers[i], ok = ua === q.ans;
+    r += '<div class="review-item"><div class="ri-q">Q'+(i+1)+': '+q.q+'</div><div class="ri-a '+(ok?'correct':'wrong')+'">你的答案: '+q.opts[ua]+(ok?' ✅':' ❌ 正确答案: '+q.opts[q.ans])+'</div>'+(ok?'':'<div class="ri-tip">💡 '+q.tip+'</div>')+'</div>';
+  });
+  r += '</div>'; c.innerHTML += r;
+  $('quiz-result-actions').innerHTML = passed
+    ? '<button class="btn btn-primary" onclick="enterWizard()">🌏 进入文化分析</button><button class="btn btn-secondary btn-sm" onclick="startQuiz()">重新自测</button>'
+    : '<button class="btn btn-primary" onclick="startQuiz()">重新自测</button><button class="btn btn-secondary btn-sm" onclick="showScreen(\'screen-welcome\')">返回首页</button>';
+}
+
+// ===================================================================
+// 2. WIZARD
+// ===================================================================
+function enterWizard() { state.wizardStarted = true; state.wizardStep = 0; saveState(); showScreen('screen-wizard'); renderWizardStep(); updateWizardProgress(); }
+
+function renderWizardStep() {
+  const step = state.wizardStep, c = $('wizard-content'), tip = KNOWLEDGE_TIPS[step];
+  let h = '', b = '';
+  switch(step) {
+    case 0:
+      h = '<h3>🎬 第一步：基本设定</h3><div class="desc">为你的文化分析对象确定核心信息</div>';
+      b = '<div class="field"><label>影片片名 <span class="tag">必填</span></label><input type="text" id="wf-title" value="'+escHtml(state.wizardData.title)+'" placeholder="例如：《老男孩》" oninput="wizField(\'title\',this.value)"></div>'+
+        '<div class="field"><label>影片类型 <span class="tag">必填</span></label><select id="wf-genre" onchange="wizField(\'genre\',this.value)">'+
+        genOptions(['动作/功夫','犯罪/黑帮','战争','恐怖/惊悚','复仇题材','反乌托邦','悬疑/侦探','心理惊悚','赛博朋克','艺术实验'], state.wizardData.genre)+'</select></div>'+
+        '<div class="field"><label>影片国别/文化归属 <span class="tag">必填</span></label><input type="text" id="wf-country" value="'+escHtml(state.wizardData.logline)+'" placeholder="例如：韩国（2003）/ 日本（1997）" oninput="wizField(\'logline\',this.value)"></div>'+
+        '<div class="hint">💡 把你选择的分析对象影片基本信息填写清楚，这将是后续文化分析的出发点。你也可以构思一部属于你自己的原创作品来进行文化定位分析。</div>';
+      break;
+    case 1:
+      h = '<h3>🌐 第二步：选择文化传统框架</h3><div class="desc">你的影片最接近哪种文化传统？</div>';
+      const cultures = [
+        {id:'china', icon:'🏮', name:'中国传统', desc:'道德框架中的暴力——"义"的伦理正当化'},
+        {id:'japan', icon:'🗾', name:'日本传统', desc:'存在困境的映照——暴力的突发与无因'},
+        {id:'korea', icon:'🇰🇷', name:'韩国传统', desc:'历史创伤的表达——暴力的"过剩"特质'},
+        {id:'usa', icon:'🇺🇸', name:'美国/好莱坞', desc:'娱乐工业的核心引擎——个人英雄主义'},
+        {id:'europe', icon:'🇪🇺', name:'欧洲传统', desc:'社会批判的透镜——暴力拒绝被娱乐化'}
+      ];
+      b = '<div class="field"><label>影片所属文化传统 <span class="tag">必选</span></label><div class="type-grid">'+
+        cultures.map(t => '<div class="type-card'+(state.wizardData.cultureType===t.id?' selected':'')+'" onclick="selectType(\'cultureType\',\''+t.id+'\')">'+
+          '<div class="t-icon">'+t.icon+'</div><div class="t-name">'+t.name+'</div><div class="t-desc">'+t.desc+'</div></div>').join('')+'</div></div>'+
+        '<div class="field"><label>选择理由 <span class="tag">必填</span></label><textarea id="wf-culture-reason" placeholder="解释为什么这部影片属于这一文化传统——影片中的暴力呈现如何体现了该传统的特征？" oninput="wizFieldExtra(\'cultureReason\',this.value)">'+escHtml(state.wizardData.cultureReason||'')+'</textarea></div>';
+      break;
+    case 2:
+      h = '<h3>🎯 第三步：界定暴力文化功能</h3><div class="desc">影片中的暴力主要承担什么文化功能？</div>';
+      const funcs = [
+        {id:'ritual', icon:'🕯️', name:'仪式整合', desc:'暴力作为集体仪式，构建社群认同'},
+        {id:'moral', icon:'⚖️', name:'道德话语', desc:'暴力作为道德秩序的修复工具'},
+        {id:'consumption', icon:'🛒', name:'消费商品', desc:'暴力作为可销售的感官刺激产品'},
+        {id:'trauma', icon:'💔', name:'创伤表达', desc:'暴力作为历史记忆与集体创伤的出口'},
+        {id:'critique', icon:'🔍', name:'社会批判', desc:'暴力作为揭露社会问题的透镜'}
+      ];
+      b = '<div class="field"><label>核心文化功能 <span class="tag">必选</span></label><div class="type-grid">'+
+        funcs.map(t => '<div class="type-card'+(state.wizardData.violenceFunction===t.id?' selected':'')+'" onclick="selectType(\'violenceFunction\',\''+t.id+'\')">'+
+          '<div class="t-icon">'+t.icon+'</div><div class="t-name">'+t.name+'</div><div class="t-desc">'+t.desc+'</div></div>').join('')+'</div></div>'+
+        '<div class="field"><label>功能分析 <span class="tag">必填</span></label><textarea id="wf-func-analysis" placeholder="分析影片中的暴力如何实现上述文化功能——举出具体场景或叙事设计为例。" oninput="wizFieldExtra(\'funcAnalysis\',this.value)">'+escHtml(state.wizardData.funcAnalysis||'')+'</textarea></div>';
+      break;
+    case 3:
+      h = '<h3>📐 第四步：确定伦理分析框架</h3><div class="desc">用哪种伦理传统来审视影片中的暴力？</div>';
+      b = '<div class="field"><label>首选伦理框架 <span class="tag">必选</span></label><div class="type-grid">'+
+        [{id:'utilitarian', icon:'📊', name:'效益主义', desc:'追问暴力影像的总体社会效应——增进幸福还是增加痛苦？'},
+         {id:'deontology', icon:'🚧', name:'道义论', desc:'划定不可逾越的伦理底线——有些暴力展示不可被正当化'},
+         {id:'virtue', icon:'🧘', name:'美德伦理', desc:'关注暴力影像对受众品格的长远塑造——塑造什么样的人？'}
+        ].map(t => '<div class="type-card'+(state.wizardData.ethicFramework===t.id?' selected':'')+'" onclick="selectType(\'ethicFramework\',\''+t.id+'\')">'+
+          '<div class="t-icon">'+t.icon+'</div><div class="t-name">'+t.name+'</div><div class="t-desc">'+t.desc+'</div></div>').join('')+'</div></div>'+
+        '<div class="field"><label>伦理分析 <span class="tag">必填</span></label><textarea id="wf-ethic-analysis" placeholder="用你选择的伦理框架分析影片——暴力呈现是否通过了该框架的检验？存在什么伦理张力？" oninput="wizFieldExtra(\'ethicAnalysis\',this.value)">'+escHtml(state.wizardData.ethicAnalysis||'')+'</textarea></div>';
+      break;
+    case 4:
+      h = '<h3>🤖 第五步：AI介入与文化影响分析</h3><div class="desc">分析AI技术如何影响这部影片的文化功能</div>';
+      const aiOpts = [
+        {id:'script', label:'AI辅助剧本创作'},
+        {id:'visual', label:'AI生成视觉概念/场景'},
+        {id:'recommend', label:'算法推荐影响传播'},
+        {id:'personalize', label:'个性化内容适配'},
+        {id:'deepfake', label:'深度伪造技术'},
+        {id:'game', label:'互动/游戏化设计'}
+      ];
+      const checked = state.wizardData.aiUsage || [];
+      b = '<div class="field"><label>AI可能介入的环节（可多选）</label><div class="ai-checkbox-grid">'+
+        aiOpts.map(o => '<div class="ai-checkbox'+(checked.includes(o.id)?' checked':'')+'" onclick="toggleAI(\''+o.id+'\')"><div class="ck">'+(checked.includes(o.id)?'✓':'')+'</div><span>'+o.label+'</span></div>').join('')+'</div></div>'+
+        '<div class="field"><label>AI对文化功能的影响分析 <span class="tag">必填</span></label><textarea id="wf-ai-analysis" placeholder="分析AI技术可能如何改变这部影片的文化功能定位——它是否加速了功能均质化？是否导致了暴力的去语境化？是否存在文化调适的可能性？" oninput="wizFieldExtra(\'aiAnalysis\',this.value)">'+escHtml(state.wizardData.aiAnalysis||'')+'</textarea></div>';
+      break;
+    case 5:
+      h = '<h3>🪞 第六步：跨文化伦理反思</h3><div class="desc">将你的分析置于更广阔的文化坐标中审视</div>';
+      const ethicsItems = [
+        {label:'文化立场的自觉', desc:'你是否清楚地意识到自己所处的文化立场以及它对分析的影响？'},
+        {label:'跨文化理解的开放性', desc:'你是否尝试从该影片所属文化的内部逻辑去理解暴力呈现？'},
+        {label:'正义与关怀的平衡', desc:'你的分析是否兼顾了正义伦理（普遍原则）和关怀伦理（人际关系）？'},
+        {label:'AI文化偏好的警觉', desc:'你是否意识到AI工具可能带有默认的文化偏好（如个体主义、消费逻辑）？'},
+        {label:'本土文化价值的维护', desc:'在AI参与的全球文化生产中，你的分析如何体现对本土文化价值的自觉？'},
+        {label:'负责任的文化批评', desc:'你的文化分析结论是否对社会文化心理气候有建设性而非单纯的批判？'}
+      ];
+      const ec = state.wizardData.ethicsChecked;
+      b = '<div class="field"><label>跨文化伦理自检清单</label><div>'+
+        ethicsItems.map((item,i) => '<div class="ethics-item"><div class="toggle'+(ec[i]?' checked':'')+'" onclick="toggleEthics('+i+')">'+(ec[i]?'✓':'')+'</div><div class="e-text"><div class="e-label">'+item.label+'</div><div class="e-desc">'+item.desc+'</div></div></div>').join('')+'</div></div>'+
+        '<div class="field"><label>综合反思 <span class="tag">必填</span></label><textarea id="wf-cross-reflection" placeholder="综合以上分析，写出你对这部影片跨文化伦理维度的整体反思——它如何与不同文化传统中的观众对话？在AI时代它的文化意义可能发生什么变化？" oninput="wizFieldExtra(\'crossReflection\',this.value)">'+escHtml(state.wizardData.crossReflection||'')+'</textarea></div>';
+      break;
+  }
+  c.innerHTML = h + '<div class="wizard-body">' + b + '</div>' +
+    '<div class="knowledge-tip"><div class="tip-header" onclick="toggleTip(this)"><span>'+tip.title+'</span><span class="arrow">▼</span></div><div class="tip-body">'+tip.body.replace(/\n/g,'<br>')+'</div></div>';
+  updateWizardProgress();
+}
+
+// ===================================================================
+// WIZARD HELPERS
+// ===================================================================
+function genOptions(list, selected) { return list.map(v => '<option value="'+v+'"'+(v===selected?' selected':'')+'>'+v+'</option>').join(''); }
+function wizField(key, val) { state.wizardData[key] = val; saveState(); }
+function wizFieldExtra(key, val) { state.wizardData[key] = val; saveState(); }
+function selectType(key, id) { state.wizardData[key] = id; saveState(); renderWizardStep(); }
+function toggleAI(id) { const arr = state.wizardData.aiUsage || []; const idx = arr.indexOf(id); if (idx >= 0) arr.splice(idx, 1); else arr.push(id); state.wizardData.aiUsage = arr; saveState(); renderWizardStep(); }
+function toggleEthics(i) { state.wizardData.ethicsChecked[i] = !state.wizardData.ethicsChecked[i]; saveState(); renderWizardStep(); }
+function toggleTip(header) { header.classList.toggle('open'); header.nextElementSibling.classList.toggle('open'); }
+
+function updateWizardProgress() {
+  const step = state.wizardStep;
+  document.querySelectorAll('.progress-bar .step').forEach((el, i) => { el.classList.remove('active','done'); if(i < step) el.classList.add('done'); else if(i === step) el.classList.add('active'); });
+  $('wizard-step-indicator').textContent = (step+1) + ' / 6';
+  $('wizard-prev').style.visibility = step === 0 ? 'hidden' : 'visible';
+  $('wizard-next').textContent = step === 5 ? '🌏 完成分析' : '下一步 →';
+}
+
+function goWizardStep(n) { if (n < state.wizardStep) { state.wizardStep = n; renderWizardStep(); updateWizardProgress(); } }
+
+function validateStep(step) {
+  const d = state.wizardData;
+  switch(step) {
+    case 0: if (!d.title.trim()) { alert('请输入影片片名。'); return false; } if (!d.logline.trim()) { alert('请填写影片国别/文化归属。'); return false; } return true;
+    case 1: if (!d.cultureType) { alert('请选择一种文化传统。'); return false; } if (!(d.cultureReason||'').trim()) { alert('请填写选择理由。'); return false; } return true;
+    case 2: if (!d.violenceFunction) { alert('请选择核心文化功能。'); return false; } if (!(d.funcAnalysis||'').trim()) { alert('请填写功能分析。'); return false; } return true;
+    case 3: if (!d.ethicFramework) { alert('请选择伦理框架。'); return false; } if (!(d.ethicAnalysis||'').trim()) { alert('请填写伦理分析。'); return false; } return true;
+    case 4: if (!(d.aiAnalysis||'').trim()) { alert('请填写AI对文化功能的影响分析。'); return false; } return true;
+    case 5: const checked = d.ethicsChecked.filter(Boolean).length; if (checked === 0 && !confirm('你还没有勾选任何自检项，确定要完成吗？')) return false; if (!(d.crossReflection||'').trim()) { alert('请填写综合反思。'); return false; } return true;
+    default: return true;
+  }
+}
+
+function nextWizardStep() {
+  if (!validateStep(state.wizardStep)) return;
+  if (state.wizardStep < 5) { state.wizardStep++; renderWizardStep(); updateWizardProgress(); window.scrollTo({top:0,behavior:'smooth'}); }
+  else generateOutput();
+}
+function prevWizardStep() { if (state.wizardStep > 0) { state.wizardStep--; renderWizardStep(); updateWizardProgress(); window.scrollTo({top:0,behavior:'smooth'}); } }
+
+// ===================================================================
+// 3. OUTPUT
+// ===================================================================
+function generateOutput() {
+  const d = state.wizardData;
+  const cultureMap = {china:'中国·道德框架中的暴力表达', japan:'日本·存在困境的映照', korea:'韩国·历史创伤的表达', usa:'美国·娱乐工业的核心引擎', europe:'欧洲·社会批判的透镜'};
+  const funcMap = {ritual:'仪式整合——暴力作为集体仪式构建社群认同', moral:'道德话语——暴力作为道德秩序的修复工具', consumption:'消费商品——暴力作为可销售的感官刺激产品', trauma:'创伤表达——暴力作为历史记忆与集体创伤的出口', critique:'社会批判——暴力作为揭露社会问题的透镜'};
+  const ethicMap = {utilitarian:'效益主义——后果导向，追问暴力影像的总体社会效应', deontology:'道义论——底线思维，划定不可逾越的伦理底线', virtue:'美德伦理——品格塑造，关注暴力影像对受众的长远影响'};
+  const aiLabelMap = {script:'AI辅助剧本创作', visual:'AI生成视觉概念/场景', recommend:'算法推荐影响传播', personalize:'个性化内容适配', deepfake:'深度伪造技术', game:'互动/游戏化设计'};
+  const ethicsLabels = ['文化立场的自觉','跨文化理解的开放性','正义与关怀的平衡','AI文化偏好的警觉','本土文化价值的维护','负责任的文化批评'];
+
+  let text = '';
+  text += '═══════════════════════════════════════════\n';
+  text += '  AI+暴力电影文化分析报告\n';
+  text += '  第四章 · 文化属性功能论 — 学生分析作品\n';
+  text += '═══════════════════════════════════════════\n\n';
+  text += '【基本设定】\n';
+  text += '影片片名：' + (d.title || '（未填写）') + '\n';
+  text += '影片类型：' + (d.genre || '（未选择）') + '\n';
+  text += '国别/归属：' + (d.logline || '（未填写）') + '\n\n';
+  text += '【文化传统定位】\n';
+  text += '所属传统：' + (cultureMap[d.cultureType] || '（未选择）') + '\n';
+  text += '选择理由：' + (d.cultureReason || '（未填写）') + '\n\n';
+  text += '【暴力文化功能分析】\n';
+  text += '核心功能：' + (funcMap[d.violenceFunction] || '（未选择）') + '\n';
+  text += '功能分析：' + (d.funcAnalysis || '（未填写）') + '\n\n';
+  text += '【伦理分析框架】\n';
+  text += '伦理框架：' + (ethicMap[d.ethicFramework] || '（未选择）') + '\n';
+  text += '伦理分析：' + (d.ethicAnalysis || '（未填写）') + '\n\n';
+  text += '【AI介入与文化影响】\n';
+  const aiPts = (d.aiUsage || []).map(id => '  • ' + (aiLabelMap[id] || id)).join('\n');
+  text += 'AI介入环节：\n' + (aiPts || '  （未选择）') + '\n';
+  text += 'AI影响分析：' + (d.aiAnalysis || '（未填写）') + '\n\n';
+  text += '【跨文化伦理反思】\n';
+  const checkedItems = d.ethicsChecked.map((v,i) => v ? '  ✓ ' + ethicsLabels[i] : '  ○ ' + ethicsLabels[i]).join('\n');
+  text += checkedItems + '\n';
+  text += '\n综合反思：' + (d.crossReflection || '（未填写）') + '\n';
+  text += '\n═══════════════════════════════════════════\n';
+  text += '  提示：将这份文化分析报告带入后续章节的创作实践，\n';
+  text += '  在AI暴力电影的制作中融入对不同文化传统和伦理框架的\n';
+  text += '  自觉考量。注意维护本土文化价值，避免算法导致的\n';
+  text += '  文化功能均质化和暴力的去语境化。\n';
+  text += '═══════════════════════════════════════════\n';
+
+  $('output-content').textContent = text;
+  showScreen('screen-output');
+  saveState();
+}
+
+function copyOutput() {
+  const text = $('output-content').textContent;
+  navigator.clipboard.writeText(text).then(() => showStatus('✅ 已复制到剪贴板', 'success')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    showStatus('✅ 已复制到剪贴板', 'success');
+  });
+}
+
+function downloadOutput() {
+  const text = $('output-content').textContent;
+  const filename = (state.wizardData.title || 'AI暴力电影文化分析') + '_文化分析报告.txt';
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showStatus('✅ 下载成功', 'success');
+}
+
+// ===================================================================
+// INIT
+// ===================================================================
+loadState();
+checkResume();
+</script>
+</body>
+</html>
